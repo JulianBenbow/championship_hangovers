@@ -1,0 +1,413 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>NBA Championship Hangovers</title>
+
+<style>
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    background: #ffffff;
+    color: #20252b;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  .carousel {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .carousel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    gap: 12px;
+  }
+
+  .carousel-title {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .counter {
+    font-size: 13px;
+    color: #737980;
+    white-space: nowrap;
+  }
+
+  .viewport {
+    overflow-x: auto;
+    display: flex;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    border: 1px solid #e1e4e8;
+    border-radius: 8px;
+  }
+
+  .viewport::-webkit-scrollbar {
+    display: none;
+  }
+
+  .slide {
+    flex: 0 0 100%;
+    min-width: 0;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .slide img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  button, select {
+    font: inherit;
+    font-size: 14px;
+    border: 1px solid #d5d9de;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #20252b;
+    min-height: 44px;
+    padding: 10px 16px;
+  }
+
+  button {
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  button:hover:not(:disabled) {
+    background: #f0f2f4;
+  }
+
+  button:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  select {
+    flex: 1;
+    min-width: 0;
+    max-width: 360px;
+    cursor: pointer;
+  }
+
+  .progress-track {
+    height: 4px;
+    background: #e1e4e8;
+    border-radius: 4px;
+    margin-top: 16px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: #237a57;
+    transition: width 0.2s ease;
+  }
+
+  .swipe-hint {
+    text-align: center;
+    font-size: 12px;
+    color: #737980;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 600px) {
+
+    body {
+      padding: 8px;
+    }
+
+    .carousel-title {
+      font-size: 15px;
+    }
+
+    .controls {
+      gap: 6px;
+    }
+
+    button, select {
+      font-size: 12px;
+      padding: 8px;
+    }
+
+    .button-text {
+      display: none;
+    }
+
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+
+    .viewport {
+      scroll-behavior: auto;
+    }
+
+    .progress-bar {
+      transition: none;
+    }
+
+  }
+
+</style>
+
+</head>
+
+<body>
+
+<section class="carousel"
+         aria-label="NBA Championship Hangovers"
+         tabindex="0">
+
+  <div class="carousel-header">
+
+    <div class="carousel-title">
+      NBA Championship Hangovers
+    </div>
+
+    <div class="counter"
+         id="counter"
+         aria-live="polite">
+    </div>
+
+  </div>
+
+  <div class="viewport" id="viewport"></div>
+
+  <div class="controls">
+
+    <button id="prev" aria-label="Previous player">
+      &#8592; <span class="button-text">Previous</span>
+    </button>
+
+    <select id="player-select"
+            aria-label="Select a player">
+    </select>
+
+    <button id="next" aria-label="Next player">
+      <span class="button-text">Next</span> &#8594;
+    </button>
+
+  </div>
+
+  <div class="progress-track">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <div class="swipe-hint">
+    Swipe, use the arrows or select a player to explore.
+  </div>
+
+</section>
+
+<script>
+
+const players = [
+  ["Shaquille O'Neal (2006)", "01_2006_shaquille_o_neal.svg"],
+  ["Jalen Williams (2025)", "02_2025_jalen_williams.svg"],
+  ["Mikal Bridges (2026)", "03_2026_mikal_bridges.svg"],
+  ["Jrue Holiday (2021)", "04_2021_jrue_holiday.svg"],
+  ["Dirk Nowitzki (2011)", "05_2011_dirk_nowitzki.svg"],
+  ["Jason Kidd (2011)", "06_2011_jason_kidd.svg"],
+  ["Josh Hart (2026)", "07_2026_josh_hart.svg"],
+  ["Klay Thompson (2015)", "08_2015_klay_thompson.svg"],
+  ["Kenrich Williams (2025)", "09_2025_kenrich_williams.svg"],
+  ["Glen Rice (2000)", "10_2000_glen_rice.svg"],
+  ["Miles McBride (2026)", "11_2026_miles_mcbride.svg"],
+  ["Shaquille O'Neal (2000)", "12_2000_shaquille_o_neal.svg"],
+  ["A.C. Green (2000)", "13_2000_a_c_green.svg"],
+  ["Marc Gasol (2019)", "14_2019_marc_gasol.svg"],
+  ["Shaquille O'Neal (2002)", "15_2002_shaquille_o_neal.svg"],
+  ["Jason Williams (2006)", "16_2006_jason_williams.svg"],
+  ["Draymond Green (2018)", "17_2018_draymond_green.svg"],
+  ["Khris Middleton (2021)", "18_2021_khris_middleton.svg"],
+  ["Kevin Garnett (2008)", "19_2008_kevin_garnett.svg"],
+  ["Antoine Walker (2006)", "20_2006_antoine_walker.svg"],
+  ["Mitchell Robinson (2026)", "21_2026_mitchell_robinson.svg"],
+  ["J.R. Smith (2016)", "22_2016_jr_smith.svg"],
+  ["Chris Bosh (2013)", "23_2013_chris_bosh.svg"],
+  ["Marco Belinelli (2014)", "24_2014_marco_belinelli.svg"],
+  ["Anthony Davis (2020)", "25_2020_anthony_davis.svg"]
+];
+
+const viewport = document.getElementById("viewport");
+const counter = document.getElementById("counter");
+const select = document.getElementById("player-select");
+const progress = document.getElementById("progress");
+const prev = document.getElementById("prev");
+const next = document.getElementById("next");
+
+let current = 0;
+
+// Build slides and dropdown
+
+players.forEach(([name, file], index) => {
+
+  const slide = document.createElement("div");
+  slide.className = "slide";
+
+  const img = document.createElement("img");
+
+  img.src = file;
+  img.alt = name + " championship hangover chart";
+  img.loading = index === 0 ? "eager" : "lazy";
+  img.draggable = false;
+  img.width = 1200;
+  img.height = 750;
+
+  slide.appendChild(img);
+  viewport.appendChild(slide);
+
+  const option = document.createElement("option");
+
+  option.value = index;
+  option.textContent = `${index + 1}. ${name}`;
+
+  select.appendChild(option);
+
+});
+
+// Update navigation
+
+function updateControls() {
+
+  counter.textContent = `${current + 1} of ${players.length}`;
+
+  select.value = current;
+
+  progress.style.width =
+    `${((current + 1) / players.length) * 100}%`;
+
+  prev.disabled = current === 0;
+  next.disabled = current === players.length - 1;
+
+}
+
+// Navigate to a slide
+
+function goTo(index, smooth = true) {
+
+  current = Math.max(
+    0,
+    Math.min(index, players.length - 1)
+  );
+
+  const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+  ).matches;
+
+  viewport.scrollTo({
+    left: current * viewport.clientWidth,
+    behavior: smooth && !reducedMotion ? "smooth" : "instant"
+  });
+
+  updateControls();
+
+}
+
+// Arrow buttons
+
+prev.addEventListener("click", () => {
+  goTo(current - 1);
+});
+
+next.addEventListener("click", () => {
+  goTo(current + 1);
+});
+
+// Dropdown navigation
+
+select.addEventListener("change", () => {
+  goTo(Number(select.value));
+});
+
+// Native swipe navigation
+
+let scrollTimer;
+
+viewport.addEventListener("scroll", () => {
+
+  clearTimeout(scrollTimer);
+
+  scrollTimer = setTimeout(() => {
+
+    current = Math.round(
+      viewport.scrollLeft / viewport.clientWidth
+    );
+
+    current = Math.max(
+      0,
+      Math.min(current, players.length - 1)
+    );
+
+    updateControls();
+
+  }, 100);
+
+}, { passive: true });
+
+// Keyboard navigation
+
+document.querySelector(".carousel")
+  .addEventListener("keydown", event => {
+
+    if (event.target.tagName === "SELECT") return;
+
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goTo(current - 1);
+    }
+
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goTo(current + 1);
+    }
+
+    if (event.key === "Home") {
+      event.preventDefault();
+      goTo(0);
+    }
+
+    if (event.key === "End") {
+      event.preventDefault();
+      goTo(players.length - 1);
+    }
+
+  });
+
+// Preserve selected slide on resize
+
+window.addEventListener("resize", () => {
+  goTo(current, false);
+});
+
+// Initialize
+
+updateControls();
+
+</script>
+
+</body>
+</html>
